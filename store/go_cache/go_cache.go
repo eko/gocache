@@ -63,6 +63,11 @@ func (s *GoCacheStore) GetWithTTL(_ context.Context, key any) (any, time.Duratio
 	if !exists {
 		return data, 0, lib_store.NotFoundWithCause(errors.New("value not found in GoCache store"))
 	}
+	// go-cache returns a zero time for an item that never expires: report 0,
+	// "no expiration", like the other stores, not time.Until of year 1
+	if t.IsZero() {
+		return data, 0, nil
+	}
 	duration := time.Until(t)
 	return data, duration, nil
 }
