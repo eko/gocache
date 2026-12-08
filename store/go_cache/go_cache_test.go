@@ -93,6 +93,30 @@ func TestGoCacheGetWithTTL(t *testing.T) {
 	assert.Equal(t, int64(0), ttl.Milliseconds())
 }
 
+func TestGoCacheGetWithTTLWhenNoExpiration(t *testing.T) {
+	// Given
+	ctrl := gomock.NewController(t)
+
+	ctx := context.Background()
+
+	cacheKey := "my-key"
+	cacheValue := "my-cache-value"
+
+	// go-cache returns a zero time.Time for an item that never expires
+	client := NewMockGoCacheClientInterface(ctrl)
+	client.EXPECT().GetWithExpiration(cacheKey).Return(cacheValue, time.Time{}, true)
+
+	store := NewGoCache(client)
+
+	// When
+	value, ttl, err := store.GetWithTTL(ctx, cacheKey)
+
+	// Then
+	assert.Nil(t, err)
+	assert.Equal(t, cacheValue, value)
+	assert.Equal(t, time.Duration(0), ttl)
+}
+
 func TestGoCacheGetWithTTLWhenError(t *testing.T) {
 	// Given
 	ctrl := gomock.NewController(t)
